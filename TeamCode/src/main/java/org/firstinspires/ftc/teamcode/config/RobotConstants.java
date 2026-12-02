@@ -14,10 +14,11 @@ public final class RobotConstants {
     public static final double INTAKE_MAX_POWER = 1.0;
 
     /** Open-loop power for the shooter motor while the shooter is on. */
-    public static final double SHOOTER_POWER = 1.0;
+    public static final double SHOOTER_POWER = 0.88;
 // assuming 4700 rpm. divide amt by 6000
     // made back to 1.0 for 6000 constants
-    public static final double SHOOTER_BLOCKER_REST_DEGREES = 100.0;
+    public static final double SHOOTER_BLOCKER_REST_DEGREES =0.0;
+    // supposed ot be 100
     public static final double SHOOTER_BLOCKER_RUN_DEGREES = 0.0;
 
     /** Degrees across servo positions 0 to 1 on the hub's normal signal. */

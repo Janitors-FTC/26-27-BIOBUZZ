@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.mechanism.ShooterBlocker;
  * Match control. Drive and the mechanisms run together.
  *
  * Gamepad 1 left stick drives and strafes. Right stick turns.
- * Gamepad 1 right trigger runs the intake in proportion to the trigger.
+ * Gamepad 1 right trigger runs the intake in proportion to the trigger. B ejects.
  * Gamepad 1 left trigger toggles the shooter and the shooter blocker together.
  * Gamepad 1 right bumper toggles the flower descorer down and up.
  */
@@ -31,7 +31,7 @@ public class MatchTeleOp extends LinearOpMode {
         FlowerDescorer descorer = new FlowerDescorer(hardwareMap);
 
         telemetry.addLine("Left stick: drive. Right stick: turn");
-        telemetry.addLine("Right trigger: intake");
+        telemetry.addLine("Right trigger: intake. B ejects.");
         telemetry.addLine("Left trigger: shooter and blocker");
         telemetry.addLine("Right bumper: flower descorer");
         telemetry.update();
@@ -44,7 +44,7 @@ public class MatchTeleOp extends LinearOpMode {
 
         while (opModeIsActive()) {
             drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
-            intake.setTrigger(gamepad1.right_trigger);
+            intake.setInput(gamepad1.right_trigger, gamepad1.b);
 
             boolean leftTrigger = gamepad1.left_trigger > TRIGGER_PRESSED;
             if (leftTrigger && !lastLeftTrigger) {

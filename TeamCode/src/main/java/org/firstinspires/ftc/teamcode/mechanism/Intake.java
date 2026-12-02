@@ -22,14 +22,29 @@ public final class Intake {
     }
 
     /**
-     * Runs the intake in proportion to a trigger.
+     * Runs the intake from the driver controls.
+     * The trigger feeds in proportion to the pull. Holding eject runs the intake in reverse.
      *
      * @param trigger 0.0 released, 1.0 fully pressed
      */
-    public void setTrigger(double trigger) {
+    public void setInput(double trigger, boolean eject) {
+        setInput(trigger, eject, RobotConstants.INTAKE_MAX_POWER);
+    }
+
+    /**
+     * Same controls as {@link #setInput(double, boolean)}, with a chosen full-power value.
+     *
+     * @param maxPower power at a full trigger pull, and the reverse power while ejecting
+     */
+    public void setInput(double trigger, boolean eject, double maxPower) {
+        double max = Math.max(0.0, Math.min(1.0, maxPower));
+        if (eject) {
+            motor.setPower(-max);
+            return;
+        }
         double command = Math.max(0.0, Math.min(1.0, trigger));
         double power = RobotConstants.INTAKE_MIN_POWER
-                + (RobotConstants.INTAKE_MAX_POWER - RobotConstants.INTAKE_MIN_POWER) * command;
+                + (max - RobotConstants.INTAKE_MIN_POWER) * command;
         motor.setPower(power);
     }
 

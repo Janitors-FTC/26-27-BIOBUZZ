@@ -4,23 +4,32 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.mechanism.Intake;
 import org.firstinspires.ftc.teamcode.mechanism.Shooter;
+import org.firstinspires.ftc.teamcode.mechanism.ShooterBlocker;
 
 /**
  * Runs the shooter so its power can be tried one step at a time.
- * Gamepad 1 A raises the power. Y lowers it.
+ * Gamepad 1 A raises the shooter power. Y lowers it.
+ * Right trigger runs the intake. B ejects.
+ * Left trigger toggles the shooter blocker between 100 degrees and 0.
  */
 @TeleOp(name = "Test: Shooter", group = "Test")
 public class ShooterTest extends LinearOpMode {
 
     private static final double POWER_STEP = 0.05;
+    private static final double TRIGGER_PRESSED = 0.5;
 
     @Override
     public void runOpMode() {
         Shooter shooter = new Shooter(hardwareMap);
+        Intake intake = new Intake(hardwareMap);
+        ShooterBlocker blocker = new ShooterBlocker(hardwareMap);
 
         telemetry.addLine("Shooter runs after start.");
-        telemetry.addLine("A raises power. Y lowers power.");
+        telemetry.addLine("A raises shooter power. Y lowers it.");
+        telemetry.addLine("Right trigger runs the intake. B ejects.");
+        telemetry.addLine("Left trigger toggles the blocker.");
         telemetry.update();
         waitForStart();
 
@@ -28,8 +37,19 @@ public class ShooterTest extends LinearOpMode {
         shooter.setPower(power);
         boolean lastA = false;
         boolean lastY = false;
+        boolean blockerRunning = false;
+        boolean lastLeftTrigger = false;
 
         while (opModeIsActive()) {
+            intake.setInput(gamepad1.right_trigger, gamepad1.b);
+
+            boolean leftTrigger = gamepad1.left_trigger > TRIGGER_PRESSED;
+            if (leftTrigger && !lastLeftTrigger) {
+                blockerRunning = !blockerRunning;
+                blocker.setRunning(blockerRunning);
+            }
+            lastLeftTrigger = leftTrigger;
+
             if (gamepad1.a && !lastA) {
                 power = Math.min(1.0, power + POWER_STEP);
             }
@@ -41,8 +61,10 @@ public class ShooterTest extends LinearOpMode {
             power = Math.round(power * 100.0) / 100.0;
             shooter.setPower(power);
 
-            telemetry.addData("Power", "%.2f", power);
-            telemetry.addLine("A +0.05. Y -0.05.");
+            telemetry.addData("Shooter", "%.2f", power);
+            telemetry.addData("Intake", "%.2f", intake.getPower());
+            telemetry.addData("Blocker", "%.0f deg", blocker.getTargetDegrees());
+            telemetry.addLine("A +0.05. Y -0.05. Right trigger: intake. B ejects. Left trigger: blocker.");
             telemetry.update();
         }
     }
