@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.drive;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.teamcode.config.RobotConstants;
+
 /**
  * Mecanum drive. Left stick forward and strafe, right stick turn.
  * The left motors are reversed so a positive forward command drives the robot forward.
@@ -74,6 +76,26 @@ public final class MecanumDrive {
         backRight.setPower(backRightPower);
     }
 
+    /**
+     * Drive toward a field pose from the Pedro localizer.
+     * Heading 0 faces +X and increases counterclockwise.
+     */
+    public void approach(double x, double y, double headingRadians,
+                         double goalX, double goalY, double goalHeadingRadians) {
+        double dx = goalX - x;
+        double dy = goalY - y;
+        double cos = Math.cos(headingRadians);
+        double sin = Math.sin(headingRadians);
+        double forward = dx * cos + dy * sin;
+        double strafe = dx * sin - dy * cos;
+        double turn = wrapRadians(headingRadians - goalHeadingRadians);
+        double cap = RobotConstants.ARC_MAX_POWER;
+        drive(
+                clamp(forward * RobotConstants.ARC_DRIVE_KP, -cap, cap),
+                clamp(strafe * RobotConstants.ARC_DRIVE_KP, -cap, cap),
+                clamp(turn * RobotConstants.ARC_TURN_KP, -cap, cap));
+    }
+
     public double getFrontLeftPower() {
         return frontLeftPower;
     }
@@ -88,5 +110,19 @@ public final class MecanumDrive {
 
     public double getBackRightPower() {
         return backRightPower;
+    }
+
+    private static double wrapRadians(double radians) {
+        double wrapped = radians % (2.0 * Math.PI);
+        if (wrapped > Math.PI) {
+            wrapped -= 2.0 * Math.PI;
+        } else if (wrapped <= -Math.PI) {
+            wrapped += 2.0 * Math.PI;
+        }
+        return wrapped;
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 }

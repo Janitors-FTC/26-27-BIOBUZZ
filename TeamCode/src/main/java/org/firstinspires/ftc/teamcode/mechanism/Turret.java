@@ -168,6 +168,11 @@ public final class Turret {
         return hiveName;
     }
 
+    /** 0 is the start hive, 1 is the other hive, and -1 is no choice yet. */
+    public int getHiveIndex() {
+        return hiveIndex;
+    }
+
     public double getHiveDistance() {
         return hiveDistance;
     }
@@ -198,24 +203,36 @@ public final class Turret {
         return clamp(fraction, 0.0, 1.0) * 360.0;
     }
 
+    /** Shooter position in Pedro inches. The shooter sits behind the drivebase center. */
+    public static double shooterX(double robotX, double headingRadians) {
+        return robotX - Math.cos(headingRadians) * RobotConstants.SHOOTER_BEHIND_CENTER_INCHES;
+    }
+
+    /** Shooter position in Pedro inches. The shooter sits behind the drivebase center. */
+    public static double shooterY(double robotY, double headingRadians) {
+        return robotY - Math.sin(headingRadians) * RobotConstants.SHOOTER_BEHIND_CENTER_INCHES;
+    }
+
+    /**
+     * @return 0 for the start hive, 1 for the other hive
+     */
+    public static int selectHive(double robotX, double robotY, double headingRadians, int previousHive) {
+        double x = shooterX(robotX, headingRadians);
+        double y = shooterY(robotY, headingRadians);
+        double startDistance = Math.hypot(RobotConstants.HIVE_START_X - x, RobotConstants.HIVE_START_Y - y);
+        double otherDistance = Math.hypot(RobotConstants.HIVE_OTHER_X - x, RobotConstants.HIVE_OTHER_Y - y);
+        return closerHive(startDistance, otherDistance, previousHive);
+    }
+
     private static Aim aim(double robotX, double robotY, double headingRadians, int previousHive) {
-        double behind = RobotConstants.SHOOTER_BEHIND_CENTER_INCHES;
-        double shooterX = robotX - Math.cos(headingRadians) * behind;
-        double shooterY = robotY - Math.sin(headingRadians) * behind;
-
-        double startDistance = Math.hypot(
-                RobotConstants.HIVE_START_X - shooterX,
-                RobotConstants.HIVE_START_Y - shooterY);
-        double otherDistance = Math.hypot(
-                RobotConstants.HIVE_OTHER_X - shooterX,
-                RobotConstants.HIVE_OTHER_Y - shooterY);
-
-        int index = closerHive(startDistance, otherDistance, previousHive);
+        double shooterX = shooterX(robotX, headingRadians);
+        double shooterY = shooterY(robotY, headingRadians);
+        int index = selectHive(robotX, robotY, headingRadians, previousHive);
         double hiveX = index == 0 ? RobotConstants.HIVE_START_X : RobotConstants.HIVE_OTHER_X;
         double hiveY = index == 0 ? RobotConstants.HIVE_START_Y : RobotConstants.HIVE_OTHER_Y;
         double fieldRadians = Math.atan2(hiveY - shooterY, hiveX - shooterX);
         double turretDegrees = wrapDegrees(Math.toDegrees(headingRadians - fieldRadians));
-        double distance = index == 0 ? startDistance : otherDistance;
+        double distance = Math.hypot(hiveX - shooterX, hiveY - shooterY);
         String name = index == 0 ? "start" : "other";
         return new Aim(turretDegrees, distance, name, index);
     }

@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.drive.MecanumDrive;
+import org.firstinspires.ftc.teamcode.drive.ShotArc;
 import org.firstinspires.ftc.teamcode.mechanism.FlowerDescorer;
 import org.firstinspires.ftc.teamcode.mechanism.Intake;
 import org.firstinspires.ftc.teamcode.mechanism.Shooter;
@@ -25,12 +26,14 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * after the flywheels spin up. Press it again to stop all three.
  * Gamepad 1 right bumper toggles the flower descorer down and up.
  * Gamepad 1 left bumper pauses the turret on its current angle.
+ * Gamepad 1 A drives the turret onto the closer hive's shot arc. The sticks cancel it.
  * The turret aims at the closer hive from the Pedro pose. Pose starts at 0, 0, heading 0.
  */
 @TeleOp(name = "Match", group = "Match")
 public class MatchTeleOp extends LinearOpMode {
 
     private static final double TRIGGER_PRESSED = 0.5;
+    private static final double STICK_CANCEL = 0.2;
 
     @Override
     public void runOpMode() {
@@ -41,6 +44,7 @@ public class MatchTeleOp extends LinearOpMode {
         Shooter shooter = new Shooter(hardwareMap);
         FlowerDescorer descorer = new FlowerDescorer(hardwareMap);
         Turret turret = new Turret(hardwareMap);
+        ShotArc shotArc = new ShotArc();
 
         Localizer localizer = null;
         String odometryNote = "Pose starts at 0, 0, heading 0.";
@@ -55,6 +59,7 @@ public class MatchTeleOp extends LinearOpMode {
         telemetry.addLine("Right trigger: intake. B ejects.");
         telemetry.addLine("Left trigger: shooter, then transfer");
         telemetry.addLine("Right bumper: flower descorer. Left bumper: pause turret");
+        telemetry.addLine("A: go to shot arc. Sticks cancel it.");
         telemetry.addLine(localizer == null ? "Odometry off. Turret will hold." : "Turret aims at the closer hive.");
         telemetry.update();
         waitForStart();
@@ -67,10 +72,43 @@ public class MatchTeleOp extends LinearOpMode {
         boolean lastBumper = false;
         boolean turretPaused = false;
         boolean lastLeftBumper = false;
+        boolean goToArc = false;
+        boolean lastA = false;
         Pose pose = null;
 
         while (opModeIsActive()) {
-            drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+            if (localizer != null) {
+                try {
+                    localizer.update();
+                    pose = localizer.pose();
+                } catch (Exception e) {
+                    pose = null;
+                    odometryNote = e.getMessage() == null ? "Odometry stopped." : e.getMessage();
+                }
+            }
+
+            boolean stick = Math.abs(gamepad1.left_stick_x) > STICK_CANCEL
+                    || Math.abs(gamepad1.left_stick_y) > STICK_CANCEL
+                    || Math.abs(gamepad1.right_stick_x) > STICK_CANCEL;
+            if (gamepad1.a && !lastA) {
+                goToArc = !goToArc;
+            }
+            lastA = gamepad1.a;
+            if (stick) {
+                goToArc = false;
+            }
+
+            if (goToArc && pose != null) {
+                Pose goal = shotArc.goalPose(pose.x(), pose.y(), pose.heading(), turret.getHiveIndex());
+                drive.approach(pose.x(), pose.y(), pose.heading(), goal.x(), goal.y(), goal.heading());
+            } else {
+                if (goToArc) {
+                    goToArc = false;
+                    drive.drive(0.0, 0.0, 0.0);
+                } else {
+                    drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+                }
+            }
             intake.setInput(gamepad1.right_trigger, gamepad1.b);
 
             boolean leftTrigger = gamepad1.left_trigger > TRIGGER_PRESSED;
@@ -102,18 +140,8 @@ public class MatchTeleOp extends LinearOpMode {
             }
             lastLeftBumper = gamepad1.left_bumper;
 
-            if (localizer != null) {
-                try {
-                    localizer.update();
-                    pose = localizer.pose();
-                    if (!turretPaused) {
-                        turret.track(pose.x(), pose.y(), pose.heading());
-                    }
-                } catch (Exception e) {
-                    pose = null;
-                    turret.hold();
-                    odometryNote = e.getMessage() == null ? "Odometry stopped." : e.getMessage();
-                }
+            if (pose != null && !turretPaused) {
+                turret.track(pose.x(), pose.y(), pose.heading());
             } else {
                 turret.hold();
             }
@@ -134,6 +162,13 @@ public class MatchTeleOp extends LinearOpMode {
                 telemetry.addData("Turret", "%.0f now, %.0f target",
                         turret.getDegrees(), turret.getTargetDegrees());
                 telemetry.addData("Turret aim", turretPaused ? "paused" : "tracking");
+                if (goToArc) {
+                    telemetry.addData("Arc", "%s  turret %.0f, %.0f",
+                            shotArc.getHiveName(), shotArc.getTurretX(), shotArc.getTurretY());
+                    telemetry.addData("Arc goal", "%.0f, %.0f, %.0f deg",
+                            shotArc.getGoal().x(), shotArc.getGoal().y(),
+                            Math.toDegrees(shotArc.getGoal().heading()));
+                }
             } else {
                 telemetry.addLine("Odometry off. Turret is holding.");
                 telemetry.addData("Odometry", odometryNote);

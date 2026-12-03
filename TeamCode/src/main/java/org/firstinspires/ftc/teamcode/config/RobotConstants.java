@@ -70,6 +70,23 @@ public final class RobotConstants {
     public static final double HIVE_SWITCH_MARGIN_INCHES = 3.0;
 
     /**
+     * Robot against the low wall, turret forward toward the start hive.
+     * The shot arcs use the turret-to-hive distance of this pose.
+     */
+    public static final double SHOT_REFERENCE_X = 56.0;
+    public static final double SHOT_REFERENCE_Y = 8.0;
+    public static final double SHOT_REFERENCE_HEADING_DEGREES = 90.0;
+
+    /** Inches of pose error that produce full approach power, before the power cap. */
+    public static final double ARC_DRIVE_KP = 0.06;
+
+    /** Radians of heading error that produce full approach power, before the power cap. */
+    public static final double ARC_TURN_KP = 1.5;
+
+    /** Largest wheel command while driving onto the shot arc. */
+    public static final double ARC_MAX_POWER = 0.65;
+
+    /**
      * Analog voltage at the two ends of one turret turn.
      * Test: Turret Zero prints the measured span. Paste it here.
      */
