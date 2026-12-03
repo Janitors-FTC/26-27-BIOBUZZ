@@ -7,12 +7,14 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.mechanism.Intake;
 import org.firstinspires.ftc.teamcode.mechanism.Shooter;
 import org.firstinspires.ftc.teamcode.mechanism.ShooterBlocker;
+import org.firstinspires.ftc.teamcode.mechanism.Transfer;
 
 /**
- * Runs the shooter so its power can be tried one step at a time.
+ * Runs both shooter motors so their power can be tried one step at a time.
  * Gamepad 1 A raises the shooter power. Y lowers it.
  * Right trigger runs the intake. B ejects.
- * Left trigger toggles the shooter blocker between 100 degrees and 0.
+ * Right bumper runs the transfer while it is held.
+ * Left trigger toggles the shooter blocker between rest and run.
  */
 @TeleOp(name = "Test: Shooter", group = "Test")
 public class ShooterTest extends LinearOpMode {
@@ -24,12 +26,13 @@ public class ShooterTest extends LinearOpMode {
     public void runOpMode() {
         Shooter shooter = new Shooter(hardwareMap);
         Intake intake = new Intake(hardwareMap);
+        Transfer transfer = new Transfer(hardwareMap);
         ShooterBlocker blocker = new ShooterBlocker(hardwareMap);
 
-        telemetry.addLine("Shooter runs after start.");
+        telemetry.addLine("Both shooter motors run after start.");
         telemetry.addLine("A raises shooter power. Y lowers it.");
         telemetry.addLine("Right trigger runs the intake. B ejects.");
-        telemetry.addLine("Left trigger toggles the blocker.");
+        telemetry.addLine("Right bumper runs the transfer. Left trigger toggles the blocker.");
         telemetry.update();
         waitForStart();
 
@@ -42,6 +45,7 @@ public class ShooterTest extends LinearOpMode {
 
         while (opModeIsActive()) {
             intake.setInput(gamepad1.right_trigger, gamepad1.b);
+            transfer.setRunning(gamepad1.right_bumper);
 
             boolean leftTrigger = gamepad1.left_trigger > TRIGGER_PRESSED;
             if (leftTrigger && !lastLeftTrigger) {
@@ -63,9 +67,13 @@ public class ShooterTest extends LinearOpMode {
 
             telemetry.addData("Shooter", "%.2f", power);
             telemetry.addData("Intake", "%.2f", intake.getPower());
+            telemetry.addData("Transfer", "%.2f", transfer.getPower());
             telemetry.addData("Blocker", "%.0f deg", blocker.getTargetDegrees());
-            telemetry.addLine("A +0.05. Y -0.05. Right trigger: intake. B ejects. Left trigger: blocker.");
+            telemetry.addLine("A +0.05. Y -0.05. Right bumper: transfer.");
             telemetry.update();
         }
+
+        shooter.setPower(0.0);
+        transfer.setRunning(false);
     }
 }

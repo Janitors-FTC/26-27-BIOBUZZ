@@ -1,21 +1,31 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.pedropathing.localization.Localizer;
+import com.pedropathing.math.Pose;
+import com.pedropathing.revhub.localizers.OctoQuadLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.drive.TankDrive;
+import org.firstinspires.ftc.teamcode.config.RobotConstants;
+import org.firstinspires.ftc.teamcode.drive.MecanumDrive;
 import org.firstinspires.ftc.teamcode.mechanism.FlowerDescorer;
 import org.firstinspires.ftc.teamcode.mechanism.Intake;
 import org.firstinspires.ftc.teamcode.mechanism.Shooter;
 import org.firstinspires.ftc.teamcode.mechanism.ShooterBlocker;
+import org.firstinspires.ftc.teamcode.mechanism.Transfer;
+import org.firstinspires.ftc.teamcode.mechanism.Turret;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
  * Match control. Drive and the mechanisms run together.
  *
  * Gamepad 1 left stick drives and strafes. Right stick turns.
  * Gamepad 1 right trigger runs the intake in proportion to the trigger. B ejects.
- * Gamepad 1 left trigger toggles the shooter and the shooter blocker together.
+ * Gamepad 1 left trigger turns the shooter on, opens the blocker, then runs the transfer
+ * after the flywheels spin up. Press it again to stop all three.
  * Gamepad 1 right bumper toggles the flower descorer down and up.
+ * Gamepad 1 left bumper pauses the turret on its current angle.
+ * The turret aims at the closer hive from the Pedro pose. Pose starts at 0, 0, heading 0.
  */
 @TeleOp(name = "Match", group = "Match")
 public class MatchTeleOp extends LinearOpMode {
@@ -24,23 +34,40 @@ public class MatchTeleOp extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        TankDrive drive = new TankDrive(hardwareMap);
+        MecanumDrive drive = new MecanumDrive(hardwareMap);
         Intake intake = new Intake(hardwareMap);
+        Transfer transfer = new Transfer(hardwareMap);
         ShooterBlocker blocker = new ShooterBlocker(hardwareMap);
         Shooter shooter = new Shooter(hardwareMap);
         FlowerDescorer descorer = new FlowerDescorer(hardwareMap);
+        Turret turret = new Turret(hardwareMap);
+
+        Localizer localizer = null;
+        String odometryNote = "Pose starts at 0, 0, heading 0.";
+        try {
+            localizer = new OctoQuadLocalizer(hardwareMap, Constants.localizerConfig);
+            localizer.setPose(Pose.zero());
+        } catch (Exception e) {
+            odometryNote = e.getMessage() == null ? "Odometry did not start." : e.getMessage();
+        }
 
         telemetry.addLine("Left stick: drive. Right stick: turn");
         telemetry.addLine("Right trigger: intake. B ejects.");
-        telemetry.addLine("Left trigger: shooter and blocker");
-        telemetry.addLine("Right bumper: flower descorer");
+        telemetry.addLine("Left trigger: shooter, then transfer");
+        telemetry.addLine("Right bumper: flower descorer. Left bumper: pause turret");
+        telemetry.addLine(localizer == null ? "Odometry off. Turret will hold." : "Turret aims at the closer hive.");
         telemetry.update();
         waitForStart();
 
-        boolean shooterOn = false;
+        boolean shooting = false;
+        boolean transferOn = false;
+        double transferAt = 0.0;
         boolean lastLeftTrigger = false;
         boolean descorerDown = false;
         boolean lastBumper = false;
+        boolean turretPaused = false;
+        boolean lastLeftBumper = false;
+        Pose pose = null;
 
         while (opModeIsActive()) {
             drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
@@ -48,11 +75,21 @@ public class MatchTeleOp extends LinearOpMode {
 
             boolean leftTrigger = gamepad1.left_trigger > TRIGGER_PRESSED;
             if (leftTrigger && !lastLeftTrigger) {
-                shooterOn = !shooterOn;
-                shooter.setRunning(shooterOn);
-                blocker.setRunning(shooterOn);
+                shooting = !shooting;
+                shooter.setRunning(shooting);
+                blocker.setRunning(shooting);
+                transferOn = false;
+                transfer.setRunning(false);
+                if (shooting) {
+                    transferAt = getRuntime() + RobotConstants.SHOOTER_SPINUP_SECONDS;
+                }
             }
             lastLeftTrigger = leftTrigger;
+
+            if (shooting && !transferOn && getRuntime() >= transferAt) {
+                transferOn = true;
+                transfer.setRunning(true);
+            }
 
             if (gamepad1.right_bumper && !lastBumper) {
                 descorerDown = !descorerDown;
@@ -60,15 +97,54 @@ public class MatchTeleOp extends LinearOpMode {
             }
             lastBumper = gamepad1.right_bumper;
 
+            if (gamepad1.left_bumper && !lastLeftBumper) {
+                turretPaused = !turretPaused;
+            }
+            lastLeftBumper = gamepad1.left_bumper;
+
+            if (localizer != null) {
+                try {
+                    localizer.update();
+                    pose = localizer.pose();
+                    if (!turretPaused) {
+                        turret.track(pose.x(), pose.y(), pose.heading());
+                    }
+                } catch (Exception e) {
+                    pose = null;
+                    turret.hold();
+                    odometryNote = e.getMessage() == null ? "Odometry stopped." : e.getMessage();
+                }
+            } else {
+                turret.hold();
+            }
+            turret.update();
+
             telemetry.addData("Front", "%.2f  %.2f", drive.getFrontLeftPower(), drive.getFrontRightPower());
             telemetry.addData("Back", "%.2f  %.2f", drive.getBackLeftPower(), drive.getBackRightPower());
             telemetry.addData("Intake", "%.2f", intake.getPower());
-            telemetry.addData("Shooter", shooterOn ? "on" : "off");
+            telemetry.addData("Shooter", shooting ? (transferOn ? "firing" : "spinning up") : "off");
             telemetry.addData("Shooter power", "%.2f", shooter.getPower());
+            telemetry.addData("Transfer", "%.2f", transfer.getPower());
             telemetry.addData("Blocker", "%.0f deg", blocker.getTargetDegrees());
             telemetry.addData("Descorer", descorerDown ? "down" : "up");
-            telemetry.addData("Descorer degrees", "%.0f", descorer.getTargetDegrees());
+            if (pose != null) {
+                telemetry.addData("Pose", "%.1f in, %.1f in, %.0f deg",
+                        pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+                telemetry.addData("Hive", "%s  %.0f in", turret.getHiveName(), turret.getHiveDistance());
+                telemetry.addData("Turret", "%.0f now, %.0f target",
+                        turret.getDegrees(), turret.getTargetDegrees());
+                telemetry.addData("Turret aim", turretPaused ? "paused" : "tracking");
+            } else {
+                telemetry.addLine("Odometry off. Turret is holding.");
+                telemetry.addData("Odometry", odometryNote);
+                telemetry.addData("Turret", "%.0f deg", turret.getDegrees());
+            }
             telemetry.update();
         }
+
+        turret.hold();
+        turret.update();
+        shooter.setRunning(false);
+        transfer.setRunning(false);
     }
 }

@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 
 /**
- * Intake and transfer. Both are the one motor named {@code intake}.
+ * Intake. Feeding the shooter is the transfer motor, not this one.
  */
 public final class Intake {
     public static final String MOTOR_NAME = "intake";

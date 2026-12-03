@@ -3,17 +3,17 @@ package org.firstinspires.ftc.teamcode.test;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.drive.TankDrive;
+import org.firstinspires.ftc.teamcode.drive.MecanumDrive;
 
 /**
  * Gamepad 1 left stick drives and strafes. Right stick turns.
  */
-@TeleOp(name = "Test: Tank Drive", group = "Test")
-public class TankDriveTest extends LinearOpMode {
+@TeleOp(name = "Test: Mecanum Drive", group = "Test")
+public class MecanumDriveTest extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        TankDrive drive = new TankDrive(hardwareMap);
+        MecanumDrive drive = new MecanumDrive(hardwareMap);
 
         telemetry.addLine("Left stick: forward and strafe");
         telemetry.addLine("Right stick: turn");
