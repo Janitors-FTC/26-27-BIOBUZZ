@@ -17,7 +17,7 @@ public final class RobotConstants {
      * Open-loop power for both shooter motors while the shooter is on.
      * This is the fixed shot until live odometry picks an RPM from distance.
      */
-    public static final double SHOOTER_POWER = 0.88;
+    public static final double SHOOTER_POWER = 1.0;
 
     /** How long the flywheels run before the transfer feeds a ball. */
     public static final double SHOOTER_SPINUP_SECONDS = 1.0;
