@@ -12,7 +12,6 @@ import org.firstinspires.ftc.teamcode.drive.ShotArc;
 import org.firstinspires.ftc.teamcode.mechanism.FlowerDescorer;
 import org.firstinspires.ftc.teamcode.mechanism.Intake;
 import org.firstinspires.ftc.teamcode.mechanism.Shooter;
-import org.firstinspires.ftc.teamcode.mechanism.ShooterBlocker;
 import org.firstinspires.ftc.teamcode.mechanism.Transfer;
 import org.firstinspires.ftc.teamcode.mechanism.Turret;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -22,8 +21,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *
  * Gamepad 1 left stick drives and strafes. Right stick turns.
  * Gamepad 1 right trigger collects: intake forward, transfer backward. B ejects the intake.
- * Gamepad 1 left trigger starts the shooter, waits, then opens the blocker and runs
- * the intake and transfer forward. Press it again to stop the shot.
+ * Gamepad 1 left trigger starts the shooter, waits, then runs the intake and transfer
+ * forward. Press it again to stop the shot.
  * Gamepad 1 right bumper toggles the flower descorer down and up.
  * Gamepad 1 left bumper pauses the turret on its current angle.
  * Gamepad 1 A drives the turret onto the closer hive's shot arc. The sticks cancel it.
@@ -40,7 +39,6 @@ public class MatchTeleOp extends LinearOpMode {
         MecanumDrive drive = new MecanumDrive(hardwareMap);
         Intake intake = new Intake(hardwareMap);
         Transfer transfer = new Transfer(hardwareMap);
-        ShooterBlocker blocker = new ShooterBlocker(hardwareMap);
         Shooter shooter = new Shooter(hardwareMap);
         FlowerDescorer descorer = new FlowerDescorer(hardwareMap);
         Turret turret = new Turret(hardwareMap);
@@ -112,7 +110,6 @@ public class MatchTeleOp extends LinearOpMode {
             if (leftTrigger && !lastLeftTrigger) {
                 shooting = !shooting;
                 shooter.setRunning(shooting);
-                blocker.setRunning(false);
                 if (shooting) {
                     feedAt = getRuntime() + RobotConstants.SHOOTER_SPINUP_SECONDS;
                 }
@@ -121,7 +118,6 @@ public class MatchTeleOp extends LinearOpMode {
 
             boolean feeding = shooting && getRuntime() >= feedAt;
             if (feeding) {
-                blocker.setRunning(true);
                 intake.setPower(RobotConstants.INTAKE_MAX_POWER);
                 transfer.setPower(RobotConstants.TRANSFER_POWER);
             } else if (shooting) {
@@ -162,7 +158,6 @@ public class MatchTeleOp extends LinearOpMode {
             telemetry.addData("Shooter", shooting ? (feeding ? "firing" : "spinning up") : "off");
             telemetry.addData("Shooter power", "%.2f", shooter.getPower());
             telemetry.addData("Transfer", "%.2f", transfer.getPower());
-            telemetry.addData("Blocker", "%.0f deg", blocker.getTargetDegrees());
             telemetry.addData("Descorer", descorerDown ? "down" : "up");
             if (pose != null) {
                 telemetry.addData("Pose", "%.1f in, %.1f in, %.0f deg",

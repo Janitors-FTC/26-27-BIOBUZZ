@@ -31,15 +31,6 @@ public final class RobotConstants {
     /** The transfer motor is reversed so positive power feeds the shooter. */
     public static final boolean TRANSFER_REVERSED = true;
 
-    /** Blocker angle while the shooter is off. */
-    public static final double SHOOTER_BLOCKER_REST_DEGREES = 100.0;
-
-    /** Blocker angle while the shooter is on. */
-    public static final double SHOOTER_BLOCKER_RUN_DEGREES = 0.0;
-
-    /** Degrees across servo positions 0 to 1 on the hub's normal signal. */
-    public static final double SHOOTER_BLOCKER_RANGE_DEGREES = 270.0;
-
     /** Flower descorer angle when it is down. */
     public static final double FLOWER_DESCORER_DOWN_DEGREES = 0.0;
 
