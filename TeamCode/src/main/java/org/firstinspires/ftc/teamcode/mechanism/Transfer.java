@@ -6,8 +6,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 
 /**
- * Feeds a ball from the intake path into the shooter.
- * The intake motor no longer does this.
+ * Transfer. The motor direction is reversed, so positive power feeds the shooter
+ * and negative power runs back toward the intake.
  */
 public final class Transfer {
     public static final String MOTOR_NAME = "transfer";
@@ -25,7 +25,11 @@ public final class Transfer {
     }
 
     public void setRunning(boolean running) {
-        motor.setPower(running ? RobotConstants.TRANSFER_POWER : 0.0);
+        setPower(running ? RobotConstants.TRANSFER_POWER : 0.0);
+    }
+
+    public void setPower(double power) {
+        motor.setPower(Math.max(-1.0, Math.min(1.0, power)));
     }
 
     public double getPower() {

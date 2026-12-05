@@ -21,9 +21,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Match control. Drive and the mechanisms run together.
  *
  * Gamepad 1 left stick drives and strafes. Right stick turns.
- * Gamepad 1 right trigger runs the intake in proportion to the trigger. B ejects.
- * Gamepad 1 left trigger turns the shooter on, opens the blocker, then runs the transfer
- * after the flywheels spin up. Press it again to stop all three.
+ * Gamepad 1 right trigger collects: intake forward, transfer backward. B ejects the intake.
+ * Gamepad 1 left trigger starts the shooter, waits, then opens the blocker and runs
+ * the intake and transfer forward. Press it again to stop the shot.
  * Gamepad 1 right bumper toggles the flower descorer down and up.
  * Gamepad 1 left bumper pauses the turret on its current angle.
  * Gamepad 1 A drives the turret onto the closer hive's shot arc. The sticks cancel it.
@@ -57,7 +57,7 @@ public class MatchTeleOp extends LinearOpMode {
 
         telemetry.addLine("Left stick: drive. Right stick: turn");
         telemetry.addLine("Right trigger: intake. B ejects.");
-        telemetry.addLine("Left trigger: shooter, then transfer");
+        telemetry.addLine("Left trigger: shooter, wait, then feed");
         telemetry.addLine("Right bumper: flower descorer. Left bumper: pause turret");
         telemetry.addLine("A: go to shot arc. Sticks cancel it.");
         telemetry.addLine(localizer == null ? "Odometry off. Turret will hold." : "Turret aims at the closer hive.");
@@ -65,8 +65,7 @@ public class MatchTeleOp extends LinearOpMode {
         waitForStart();
 
         boolean shooting = false;
-        boolean transferOn = false;
-        double transferAt = 0.0;
+        double feedAt = 0.0;
         boolean lastLeftTrigger = false;
         boolean descorerDown = false;
         boolean lastBumper = false;
@@ -109,24 +108,34 @@ public class MatchTeleOp extends LinearOpMode {
                     drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
                 }
             }
-            intake.setInput(gamepad1.right_trigger, gamepad1.b);
-
             boolean leftTrigger = gamepad1.left_trigger > TRIGGER_PRESSED;
             if (leftTrigger && !lastLeftTrigger) {
                 shooting = !shooting;
                 shooter.setRunning(shooting);
-                blocker.setRunning(shooting);
-                transferOn = false;
-                transfer.setRunning(false);
+                blocker.setRunning(false);
                 if (shooting) {
-                    transferAt = getRuntime() + RobotConstants.SHOOTER_SPINUP_SECONDS;
+                    feedAt = getRuntime() + RobotConstants.SHOOTER_SPINUP_SECONDS;
                 }
             }
             lastLeftTrigger = leftTrigger;
 
-            if (shooting && !transferOn && getRuntime() >= transferAt) {
-                transferOn = true;
-                transfer.setRunning(true);
+            boolean feeding = shooting && getRuntime() >= feedAt;
+            if (feeding) {
+                blocker.setRunning(true);
+                intake.setPower(RobotConstants.INTAKE_MAX_POWER);
+                transfer.setPower(RobotConstants.TRANSFER_POWER);
+            } else if (shooting) {
+                intake.setPower(0.0);
+                transfer.setPower(0.0);
+            } else if (gamepad1.b) {
+                intake.setPower(-RobotConstants.INTAKE_MAX_POWER);
+                transfer.setPower(0.0);
+            } else if (gamepad1.right_trigger > TRIGGER_PRESSED) {
+                intake.setPower(RobotConstants.INTAKE_MAX_POWER);
+                transfer.setPower(RobotConstants.TRANSFER_INTAKE_POWER);
+            } else {
+                intake.setPower(0.0);
+                transfer.setPower(0.0);
             }
 
             if (gamepad1.right_bumper && !lastBumper) {
@@ -150,7 +159,7 @@ public class MatchTeleOp extends LinearOpMode {
             telemetry.addData("Front", "%.2f  %.2f", drive.getFrontLeftPower(), drive.getFrontRightPower());
             telemetry.addData("Back", "%.2f  %.2f", drive.getBackLeftPower(), drive.getBackRightPower());
             telemetry.addData("Intake", "%.2f", intake.getPower());
-            telemetry.addData("Shooter", shooting ? (transferOn ? "firing" : "spinning up") : "off");
+            telemetry.addData("Shooter", shooting ? (feeding ? "firing" : "spinning up") : "off");
             telemetry.addData("Shooter power", "%.2f", shooter.getPower());
             telemetry.addData("Transfer", "%.2f", transfer.getPower());
             telemetry.addData("Blocker", "%.0f deg", blocker.getTargetDegrees());
@@ -180,6 +189,7 @@ public class MatchTeleOp extends LinearOpMode {
         turret.hold();
         turret.update();
         shooter.setRunning(false);
-        transfer.setRunning(false);
+        intake.setPower(0.0);
+        transfer.setPower(0.0);
     }
 }

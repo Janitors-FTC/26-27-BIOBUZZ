@@ -22,10 +22,14 @@ public final class RobotConstants {
     /** How long the flywheels run before the transfer feeds a ball. */
     public static final double SHOOTER_SPINUP_SECONDS = 1.0;
 
-    /** Transfer power while a shot is feeding. Flip {@link #TRANSFER_REVERSED} if balls feed the wrong way. */
+    /** Transfer power while a shot is feeding. Positive is the shoot direction. */
     public static final double TRANSFER_POWER = 1.0;
 
-    public static final boolean TRANSFER_REVERSED = false;
+    /** Transfer power while the intake is collecting. Opposite of the shoot direction. */
+    public static final double TRANSFER_INTAKE_POWER = -1.0;
+
+    /** The transfer motor is reversed so positive power feeds the shooter. */
+    public static final boolean TRANSFER_REVERSED = true;
 
     /** Blocker angle while the shooter is off. */
     public static final double SHOOTER_BLOCKER_REST_DEGREES = 100.0;

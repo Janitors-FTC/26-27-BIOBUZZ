@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 
 /**
- * Intake. Feeding the shooter is the transfer motor, not this one.
+ * Intake. The motor direction is forward. Collecting and shooting both run it at full forward power.
  */
 public final class Intake {
     public static final String MOTOR_NAME = "intake";
@@ -46,6 +46,10 @@ public final class Intake {
         double power = RobotConstants.INTAKE_MIN_POWER
                 + (max - RobotConstants.INTAKE_MIN_POWER) * command;
         motor.setPower(power);
+    }
+
+    public void setPower(double power) {
+        motor.setPower(Math.max(-1.0, Math.min(1.0, power)));
     }
 
     public double getPower() {

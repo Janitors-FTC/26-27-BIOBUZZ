@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
  * Servo mode stops near 350 degrees, so it cannot keep turning as the robot yaws.
  * The fourth wire is an analog angle. Gear ratio is 1:1, so that angle is the turret angle.
  * Zero is the turret facing the same way as the robot. Degrees increase to the right.
- * The loop always takes the shorter way around. 90, 450, and -270 are the same aim.
+ * The loop always takes the shorter way around. 90, 450, a . nd -270 are the same aim.
  */
 public final class Turret {
     public static final String SERVO_NAME = "turret";
