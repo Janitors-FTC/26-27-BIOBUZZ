@@ -11,7 +11,7 @@ public final class RobotConstants {
     public static final double INTAKE_MIN_POWER = 0.0;
 
     /** Intake power when the trigger is fully pressed. */
-    public static final double INTAKE_MAX_POWER = 1.0;
+    public static final double INTAKE_MAX_POWER = 8.5;
 
     /**
      * Open-loop power for both shooter motors while the shooter is on.
@@ -32,10 +32,10 @@ public final class RobotConstants {
     public static final boolean TRANSFER_REVERSED = true;
 
     /** Flower descorer angle when it is down. */
-    public static final double FLOWER_DESCORER_DOWN_DEGREES = 0.0;
+    public static final double FLOWER_DESCORER_DOWN_DEGREES = 0;
 
     /** Degrees above the down angle for init and the raised pose. */
-    public static final double FLOWER_DESCORER_RAISE_DEGREES = 15.0;
+    public static final double FLOWER_DESCORER_RAISE_DEGREES = 180.0;
 
     /**
      * Servo travel from position 0.0 to 1.0 on the flower descorer.
@@ -90,9 +90,10 @@ public final class RobotConstants {
 
     /**
      * Raw analog degrees while the turret faces straight forward.
-     * Test: Turret Zero shows the number to paste.
+     * The same direction repeats every 360 degrees: 290.3, 650.3, and -69.7
+     * are all forward. The saved number does not need to be 0, 90, or 180.
      */
-    public static final double TURRET_ZERO_DEGREES = 0.0;
+    public static final double TURRET_ZERO_DEGREES = 290.3;
 
     /** True when the analog angle falls as the turret turns right. */
     public static final boolean TURRET_ENCODER_REVERSED = false;
@@ -101,13 +102,25 @@ public final class RobotConstants {
     public static final boolean TURRET_REVERSED = false;
 
     /** Servo power per degree of aim error. */
-    public static final double TURRET_KP = 0.012;
+    public static final double TURRET_KP = 0.01;
 
-    /** Power used when the proportional term is too small to move the Axon. */
-    public static final double TURRET_MIN_POWER = 0.08;
+    /** Extra power built up each second for every degree the turret stays stuck. */
+    public static final double TURRET_KI = 0.06;
 
-    public static final double TURRET_MAX_POWER = 0.6;
+    /** Power removed per degree per second of speed, so the turret coasts onto the target. */
+    public static final double TURRET_KD = 0.001;
+
+    /** Largest extra power the stuck-error term can add. */
+    public static final double TURRET_INTEGRAL_MAX = 0.30;
+
+    /** Power used to start the Axon when the proportional term is too small. */
+    public static final double TURRET_MIN_POWER = 0.04;
+
+    public static final double TURRET_MAX_POWER = 0.5;
 
     /** Aim error that counts as on target. The servo stops inside this band. */
     public static final double TURRET_TOLERANCE_DEGREES = 2.0;
+
+    /** Slower than this, in degrees per second, counts as stuck. */
+    public static final double TURRET_STUCK_SPEED = 7.0;
 }

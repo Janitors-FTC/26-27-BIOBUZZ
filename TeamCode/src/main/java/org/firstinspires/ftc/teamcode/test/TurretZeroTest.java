@@ -10,8 +10,9 @@ import org.firstinspires.ftc.teamcode.mechanism.Turret;
  *
  * Spin at least one full turn with the left stick, then right bumper uses the voltage
  * the wire actually reached. Face the turret forward and press A. That raw angle is
- * the zero to paste into RobotConstants. B, X, Y, and dpad left then go to 0, 90, 180,
- * and -90. Dpad up flips the encoder. Dpad down flips the motor.
+ * the zero to paste into RobotConstants. It will not be exactly 0, 90, or 180.
+ * That angle plus or minus 360 is still facing forward. B, X, Y, and dpad left then
+ * go to 0, 90, 180, and -90. Dpad up flips the encoder. Dpad down flips the motor.
  */
 @TeleOp(name = "Test: Turret Zero", group = "Test")
 public class TurretZeroTest extends LinearOpMode {
@@ -115,10 +116,12 @@ public class TurretZeroTest extends LinearOpMode {
             telemetry.addData("Span", spanApplied ? "locked" : "still 0 to 3.3");
             telemetry.addData("Raw degrees", "%.1f", turret.getRawDegrees());
             telemetry.addData("Zero to paste", "%.1f", turret.getZeroOffset());
+            telemetry.addData("Also forward", "%.1f", turret.getZeroOffset() - 360.0);
             telemetry.addData("Turret", "%.1f deg", turret.getDegrees());
             telemetry.addData("Target", closedLoop ? String.format("%.0f", target) : "holding still");
+            telemetry.addData("Off target", "%.1f deg", turret.getErrorDegrees());
             telemetry.addData("Power", "%.2f", turret.getPower());
-            telemetry.addData("Encoder reversed", turret.isEncoderReversed());
+            telemetry.addData("Encoder reversed", turret.isEncoderReversed()); 
             telemetry.addData("Motor reversed", turret.isMotorReversed());
             telemetry.addLine(spanNote);
             telemetry.addLine("Angle should rise while the stick turns it right.");

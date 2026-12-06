@@ -30,9 +30,11 @@ public class FlowerDescorerTest extends LinearOpMode {
             }
             lastBumper = gamepad1.right_bumper;
 
-            telemetry.addData("Down", down);
+            telemetry.addData("Descorer", down ? "down" : "up");
             telemetry.addData("Target degrees", "%.1f", descorer.getTargetDegrees());
             telemetry.addData("Position", "%.3f", descorer.getPosition());
+            telemetry.addData("Encoder", "%.1f deg  %.3f V",
+                    descorer.getEncoderDegrees(), descorer.getEncoderVoltage());
             telemetry.update();
         }
     }

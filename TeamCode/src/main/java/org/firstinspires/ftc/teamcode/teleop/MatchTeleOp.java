@@ -1,8 +1,6 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
-import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
-import com.pedropathing.revhub.localizers.OctoQuadLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -14,7 +12,6 @@ import org.firstinspires.ftc.teamcode.mechanism.Intake;
 import org.firstinspires.ftc.teamcode.mechanism.Shooter;
 import org.firstinspires.ftc.teamcode.mechanism.Transfer;
 import org.firstinspires.ftc.teamcode.mechanism.Turret;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
  * Match control. Drive and the mechanisms run together.
@@ -26,7 +23,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Gamepad 1 right bumper toggles the flower descorer down and up.
  * Gamepad 1 left bumper pauses the turret on its current angle.
  * Gamepad 1 A drives the turret onto the closer hive's shot arc. The sticks cancel it.
- * The turret aims at the closer hive from the Pedro pose. Pose starts at 0, 0, heading 0.
+ * The turret holds until Pedro odometry is connected.
  */
 @TeleOp(name = "Match", group = "Match")
 public class MatchTeleOp extends LinearOpMode {
@@ -44,21 +41,14 @@ public class MatchTeleOp extends LinearOpMode {
         Turret turret = new Turret(hardwareMap);
         ShotArc shotArc = new ShotArc();
 
-        Localizer localizer = null;
-        String odometryNote = "Pose starts at 0, 0, heading 0.";
-        try {
-            localizer = new OctoQuadLocalizer(hardwareMap, Constants.localizerConfig);
-            localizer.setPose(Pose.zero());
-        } catch (Exception e) {
-            odometryNote = e.getMessage() == null ? "Odometry did not start." : e.getMessage();
-        }
+        String odometryNote = "Pedro is not set up. Turret holds.";
 
         telemetry.addLine("Left stick: drive. Right stick: turn");
         telemetry.addLine("Right trigger: intake. B ejects.");
         telemetry.addLine("Left trigger: shooter, wait, then feed");
         telemetry.addLine("Right bumper: flower descorer. Left bumper: pause turret");
         telemetry.addLine("A: go to shot arc. Sticks cancel it.");
-        telemetry.addLine(localizer == null ? "Odometry off. Turret will hold." : "Turret aims at the closer hive.");
+        telemetry.addLine("Odometry off until Pedro is set up. Turret holds.");
         telemetry.update();
         waitForStart();
 
@@ -74,16 +64,6 @@ public class MatchTeleOp extends LinearOpMode {
         Pose pose = null;
 
         while (opModeIsActive()) {
-            if (localizer != null) {
-                try {
-                    localizer.update();
-                    pose = localizer.pose();
-                } catch (Exception e) {
-                    pose = null;
-                    odometryNote = e.getMessage() == null ? "Odometry stopped." : e.getMessage();
-                }
-            }
-
             boolean stick = Math.abs(gamepad1.left_stick_x) > STICK_CANCEL
                     || Math.abs(gamepad1.left_stick_y) > STICK_CANCEL
                     || Math.abs(gamepad1.right_stick_x) > STICK_CANCEL;

@@ -12,7 +12,8 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
  * Servo mode stops near 350 degrees, so it cannot keep turning as the robot yaws.
  * The fourth wire is an analog angle. Gear ratio is 1:1, so that angle is the turret angle.
  * Zero is the turret facing the same way as the robot. Degrees increase to the right.
- * The loop always takes the shorter way around. 90, 450, a . nd -270 are the same aim.
+ * The loop always takes the shorter way around. 90, 450, and -270 are the same aim.
+ * Forward is the saved raw angle, and that angle plus or minus any multiple of 360.
  */
 public final class Turret {
     public static final String SERVO_NAME = "turret";
@@ -32,6 +33,13 @@ public final class Turret {
     private double targetDegrees;
     private double currentDegrees;
     private double power;
+    private double integral;
+    private double filteredSpeed;
+    private double lastDegrees;
+    private double lastError;
+    private double lastDt = 0.02;
+    private long lastNanos;
+    private boolean hasSample;
     private int hiveIndex = -1;
     private String hiveName = "none";
     private double hiveDistance;
@@ -48,19 +56,23 @@ public final class Turret {
      * heading in Pedro radians. Heading 0 faces +X and increases counterclockwise.
      */
     public void track(double robotX, double robotY, double headingRadians) {
-        manual = false;
-        holding = false;
         Aim aim = aim(robotX, robotY, headingRadians, hiveIndex);
         hiveIndex = aim.hiveIndex;
         hiveName = aim.hiveName;
         hiveDistance = aim.distanceInches;
-        targetDegrees = aim.turretDegrees;
+        setTargetDegrees(aim.turretDegrees);
     }
 
     public void setTargetDegrees(double degrees) {
+        double wrapped = wrapDegrees(degrees);
+        boolean changed = manual || holding
+                || Math.abs(wrapDegrees(wrapped - targetDegrees)) > 0.5;
         manual = false;
         holding = false;
-        targetDegrees = wrapDegrees(degrees);
+        targetDegrees = wrapped;
+        if (changed) {
+            clearApproach();
+        }
     }
 
     /** Stop commanding an angle. The servo power goes to zero on the next {@link #update()}. */
@@ -68,18 +80,21 @@ public final class Turret {
         manual = false;
         holding = true;
         hiveName = "none";
+        clearApproach();
     }
 
     /** Positive power turns the turret right. Stays in effect until an angle command. */
     public void setPower(double power) {
         manual = true;
         holding = false;
+        clearApproach();
         currentDegrees = readDegrees();
         command(power);
     }
 
     public void update() {
         currentDegrees = readDegrees();
+        double speed = sampleSpeed();
         if (manual) {
             return;
         }
@@ -89,19 +104,35 @@ public final class Turret {
         }
 
         double error = wrapDegrees(targetDegrees - currentDegrees);
+        if (lastError != 0.0 && Math.signum(error) != Math.signum(lastError)) {
+            integral = 0.0;
+        }
+        lastError = error;
         if (Math.abs(error) <= RobotConstants.TURRET_TOLERANCE_DEGREES) {
+            integral = 0.0;
             command(0.0);
             return;
         }
-        double output = RobotConstants.TURRET_KP * error;
+
+        boolean stuck = Math.abs(speed) < RobotConstants.TURRET_STUCK_SPEED;
+        if (stuck) {
+            integral += error * lastDt;
+            double cap = RobotConstants.TURRET_INTEGRAL_MAX / RobotConstants.TURRET_KI;
+            integral = clamp(integral, -cap, cap);
+        } else if (Math.signum(speed) == Math.signum(error)) {
+            integral *= Math.exp(-lastDt / 0.25);
+        }
+
+        double output = RobotConstants.TURRET_KP * error + RobotConstants.TURRET_KI * integral;
         if (Math.abs(output) < RobotConstants.TURRET_MIN_POWER) {
             output = Math.copySign(RobotConstants.TURRET_MIN_POWER, error);
         }
+        output -= RobotConstants.TURRET_KD * speed;
         command(output);
     }
 
     public void setZeroOffset(double rawDegrees) {
-        zeroOffset = rawDegrees;
+        zeroOffset = mod360(rawDegrees);
     }
 
     public double getZeroOffset() {
@@ -160,6 +191,11 @@ public final class Turret {
         return targetDegrees;
     }
 
+    /** Positive when the turret still has to turn right to reach the target. */
+    public double getErrorDegrees() {
+        return wrapDegrees(targetDegrees - currentDegrees);
+    }
+
     public double getPower() {
         return power;
     }
@@ -181,13 +217,35 @@ public final class Turret {
         return holding;
     }
 
+    private void clearApproach() {
+        integral = 0.0;
+        filteredSpeed = 0.0;
+        lastError = 0.0;
+        hasSample = false;
+    }
+
+    private double sampleSpeed() {
+        long now = System.nanoTime();
+        lastDt = hasSample ? (now - lastNanos) / 1.0e9 : 0.02;
+        lastDt = clamp(lastDt, 0.001, 0.05);
+        if (hasSample) {
+            double speed = wrapDegrees(currentDegrees - lastDegrees) / lastDt;
+            speed = clamp(speed, -240.0, 240.0);
+            filteredSpeed += 0.35 * (speed - filteredSpeed);
+        }
+        lastDegrees = currentDegrees;
+        lastNanos = now;
+        hasSample = true;
+        return filteredSpeed;
+    }
+
     private void command(double output) {
         power = clamp(output, -RobotConstants.TURRET_MAX_POWER, RobotConstants.TURRET_MAX_POWER);
         servo.setPower(motorReversed ? -power : power);
     }
 
     private double readDegrees() {
-        double relative = wrapDegrees(rawDegrees(encoder.getVoltage()) - zeroOffset);
+        double relative = wrapDegrees(rawDegrees(encoder.getVoltage()) - mod360(zeroOffset));
         if (encoderReversed) {
             relative = wrapDegrees(-relative);
         }
@@ -249,12 +307,19 @@ public final class Turret {
         return previousHive;
     }
 
-    static double wrapDegrees(double degrees) {
+    /** Folds an angle into [0, 360). 290.3 and -69.7 land on the same value. */
+    static double mod360(double degrees) {
         double wrapped = degrees % 360.0;
+        if (wrapped < 0.0) {
+            wrapped += 360.0;
+        }
+        return wrapped;
+    }
+
+    static double wrapDegrees(double degrees) {
+        double wrapped = mod360(degrees);
         if (wrapped > 180.0) {
             wrapped -= 360.0;
-        } else if (wrapped <= -180.0) {
-            wrapped += 360.0;
         }
         return wrapped;
     }
