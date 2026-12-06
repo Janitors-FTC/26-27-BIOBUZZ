@@ -11,7 +11,7 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
  * Infinite turret on an Axon in continuous-rotation mode.
  * Servo mode stops near 350 degrees, so it cannot keep turning as the robot yaws.
  * The fourth wire is an analog angle. Gear ratio is 1:1, so that angle is the turret angle.
- * Zero is the turret facing the same way as the robot. Degrees increase to the right.
+ * Zero faces the back of the robot. 180 faces the front. Degrees increase to the right.
  * The loop always takes the shorter way around. 90, 450, and -270 are the same aim.
  * Forward is the saved raw angle, and that angle plus or minus any multiple of 360.
  */
@@ -289,7 +289,8 @@ public final class Turret {
         double hiveX = index == 0 ? RobotConstants.HIVE_START_X : RobotConstants.HIVE_OTHER_X;
         double hiveY = index == 0 ? RobotConstants.HIVE_START_Y : RobotConstants.HIVE_OTHER_Y;
         double fieldRadians = Math.atan2(hiveY - shooterY, hiveX - shooterX);
-        double turretDegrees = wrapDegrees(Math.toDegrees(headingRadians - fieldRadians));
+        double fromFront = Math.toDegrees(headingRadians - fieldRadians);
+        double turretDegrees = wrapDegrees(RobotConstants.TURRET_FORWARD_DEGREES - fromFront);
         double distance = Math.hypot(hiveX - shooterX, hiveY - shooterY);
         String name = index == 0 ? "start" : "other";
         return new Aim(turretDegrees, distance, name, index);

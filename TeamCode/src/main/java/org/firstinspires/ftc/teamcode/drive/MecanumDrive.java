@@ -112,6 +112,33 @@ public final class MecanumDrive {
         return backRightPower;
     }
 
+    /** Zero the wheel encoders, then leave the motors in open-loop power. */
+    public void resetEncoders() {
+        DcMotor[] motors = {frontLeft, backLeft, frontRight, backRight};
+        for (DcMotor motor : motors) {
+            motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        }
+        for (DcMotor motor : motors) {
+            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        }
+    }
+
+    public double getFrontLeftTicks() {
+        return frontLeft.getCurrentPosition();
+    }
+
+    public double getFrontRightTicks() {
+        return frontRight.getCurrentPosition();
+    }
+
+    public double getBackLeftTicks() {
+        return backLeft.getCurrentPosition();
+    }
+
+    public double getBackRightTicks() {
+        return backRight.getCurrentPosition();
+    }
+
     private static double wrapRadians(double radians) {
         double wrapped = radians % (2.0 * Math.PI);
         if (wrapped > Math.PI) {

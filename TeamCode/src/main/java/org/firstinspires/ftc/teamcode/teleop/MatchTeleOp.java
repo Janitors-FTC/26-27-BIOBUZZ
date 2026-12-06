@@ -21,9 +21,8 @@ import org.firstinspires.ftc.teamcode.mechanism.Turret;
  * Gamepad 1 left trigger starts the shooter, waits, then runs the intake and transfer
  * forward. Press it again to stop the shot.
  * Gamepad 1 right bumper toggles the flower descorer down and up.
- * Gamepad 1 left bumper pauses the turret on its current angle.
+ * Gamepad 1 left bumper pauses the turret. Otherwise it stays at 180, facing forward.
  * Gamepad 1 A drives the turret onto the closer hive's shot arc. The sticks cancel it.
- * The turret holds until Pedro odometry is connected.
  */
 @TeleOp(name = "Match", group = "Match")
 public class MatchTeleOp extends LinearOpMode {
@@ -41,16 +40,21 @@ public class MatchTeleOp extends LinearOpMode {
         Turret turret = new Turret(hardwareMap);
         ShotArc shotArc = new ShotArc();
 
-        String odometryNote = "Pedro is not set up. Turret holds.";
+        String odometryNote = "Pedro is not set up.";
 
         telemetry.addLine("Left stick: drive. Right stick: turn");
         telemetry.addLine("Right trigger: intake. B ejects.");
         telemetry.addLine("Left trigger: shooter, wait, then feed");
         telemetry.addLine("Right bumper: flower descorer. Left bumper: pause turret");
-        telemetry.addLine("A: go to shot arc. Sticks cancel it.");
-        telemetry.addLine("Odometry off until Pedro is set up. Turret holds.");
+        telemetry.addLine("Turret locks forward at 180.");
         telemetry.update();
-        waitForStart();
+        while (opModeInInit()) {
+            turret.setTargetDegrees(RobotConstants.TURRET_FORWARD_DEGREES);
+            turret.update();
+            telemetry.addData("Turret", "%.0f now, %.0f target",
+                    turret.getDegrees(), turret.getTargetDegrees());
+            telemetry.update();
+        }
 
         boolean shooting = false;
         double feedAt = 0.0;
@@ -125,10 +129,10 @@ public class MatchTeleOp extends LinearOpMode {
             }
             lastLeftBumper = gamepad1.left_bumper;
 
-            if (pose != null && !turretPaused) {
-                turret.track(pose.x(), pose.y(), pose.heading());
-            } else {
+            if (turretPaused) {
                 turret.hold();
+            } else {
+                turret.setTargetDegrees(RobotConstants.TURRET_FORWARD_DEGREES);
             }
             turret.update();
 
@@ -145,7 +149,7 @@ public class MatchTeleOp extends LinearOpMode {
                 telemetry.addData("Hive", "%s  %.0f in", turret.getHiveName(), turret.getHiveDistance());
                 telemetry.addData("Turret", "%.0f now, %.0f target",
                         turret.getDegrees(), turret.getTargetDegrees());
-                telemetry.addData("Turret aim", turretPaused ? "paused" : "tracking");
+                telemetry.addData("Turret aim", turretPaused ? "paused" : "forward");
                 if (goToArc) {
                     telemetry.addData("Arc", "%s  turret %.0f, %.0f",
                             shotArc.getHiveName(), shotArc.getTurretX(), shotArc.getTurretY());
@@ -154,7 +158,7 @@ public class MatchTeleOp extends LinearOpMode {
                             Math.toDegrees(shotArc.getGoal().heading()));
                 }
             } else {
-                telemetry.addLine("Odometry off. Turret is holding.");
+                telemetry.addLine(turretPaused ? "Turret paused." : "Turret locked forward.");
                 telemetry.addData("Odometry", odometryNote);
                 telemetry.addData("Turret", "%.0f deg", turret.getDegrees());
             }

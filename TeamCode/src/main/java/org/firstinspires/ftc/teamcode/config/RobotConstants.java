@@ -82,6 +82,36 @@ public final class RobotConstants {
     public static final double ARC_MAX_POWER = 0.65;
 
     /**
+     * Encoder counts for one inch of forward travel.
+     * Test: Drive Distance prints the measured value to paste here.
+     */
+    public static final double FORWARD_TICKS_PER_INCH = 45.0;
+
+    /**
+     * Encoder counts for one inch of strafe.
+     * Strafe usually needs its own number. The same test measures it.
+     */
+    public static final double STRAFE_TICKS_PER_INCH = 45.0;
+
+    /** Flip Control Hub yaw when a clockwise turn makes the heading number rise. */
+    public static final boolean IMU_REVERSED = false;
+
+    /** Wheel power for the timed shoot-and-park drive. */
+    public static final double AUTO_DRIVE_POWER = 0.5;
+
+    /** Seconds all wheels drive forward after the shot. Tune this on the field. */
+    public static final double AUTO_FORWARD_SECONDS = 3.0;
+
+    /** Seconds the robot strafes left after the forward drive. Tune this on the field. */
+    public static final double AUTO_STRAFE_SECONDS = 1.0;
+
+    /** How long auto feeds balls after the shooter has spun up. */
+    public static final double AUTO_FEED_SECONDS = 2.0;
+
+    /** Shorter feed for the single preload ball. */
+    public static final double AUTO_PRELOAD_FEED_SECONDS = 1.0;
+
+    /**
      * Analog voltage at the two ends of one turret turn.
      * Test: Turret Zero prints the measured span. Paste it here.
      */
@@ -89,11 +119,13 @@ public final class RobotConstants {
     public static final double TURRET_ANALOG_MAX_VOLTAGE = 3.3;
 
     /**
-     * Raw analog degrees while the turret faces straight forward.
-     * The same direction repeats every 360 degrees: 290.3, 650.3, and -69.7
-     * are all forward. The saved number does not need to be 0, 90, or 180.
+     * Raw analog degrees while the turret faces the back of the robot.
+     * That direction, plus or minus 360, is angle 0. The front is 180.
      */
     public static final double TURRET_ZERO_DEGREES = 290.3;
+
+    /** Turret angle that faces the front of the robot. Zero faces the back. */
+    public static final double TURRET_FORWARD_DEGREES = 180.0;
 
     /** True when the analog angle falls as the turret turns right. */
     public static final boolean TURRET_ENCODER_REVERSED = false;
